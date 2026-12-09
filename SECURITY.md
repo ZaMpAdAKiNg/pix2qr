@@ -37,7 +37,7 @@ Especialmente interessados em:
 - Falhas de CSP ou de isolamento que vazem dados do navegador.
 
 Fora de escopo: ataques que exigem o dispositivo do usuário já comprometido;
-problemas em serviços de terceiros (Vercel, Umami); o conteúdo resolvido por um
+problemas em serviços de terceiros (Cloudflare, Umami); o conteúdo resolvido por um
 PSP em QR dinâmico (isso acontece no app do banco, fora deste projeto).
 
 ## O que esperar
@@ -55,7 +55,7 @@ não adotado**, com o risco correspondente.
 **Ativo:**
 - CSP estrita (script-src `'self'` + hash do JSON-LD), `frame-ancestors 'none'`,
   `form-action 'none'`, `base-uri 'self'`, nosniff, Referrer-Policy `no-referrer`,
-  Permissions-Policy mínima — via `vercel.json` e meta tag.
+  Permissions-Policy mínima — via `_headers` e meta tag.
 - Minificação de deploy com **gates mecânicos no CI** contra o artefato final
   (hash CSP do JSON-LD, `CACHE_NAME` do SW, globals do pix-core, E2E que gera e
   decodifica QR real). Ver `scripts/check-artifact.mjs`.
@@ -77,7 +77,7 @@ não adotado**, com o risco correspondente.
   preload` + submissão em [hstspreload.org](https://hstspreload.org).
 - Racional: SSL-strip na primeira visita é um risco relevante para um gerador de
   instruções de pagamento, pois pode trocar a chave exibida; preload reduz esse
-  risco. O domínio é dedicado e os hosts publicados são HTTPS-only na Vercel;
+  risco. O domínio é dedicado e os hosts publicados são HTTPS-only na Cloudflare;
   o custo de irreversibilidade é baixo.
 
 **Deliberadamente não adotado (e por quê):**

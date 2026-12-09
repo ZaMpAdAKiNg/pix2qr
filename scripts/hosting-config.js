@@ -1,7 +1,5 @@
 // Leitura dos arquivos de hospedagem da Cloudflare (_headers, _redirects e
-// wrangler.jsonc) para os gates e testes. Enquanto a Vercel servir a produção,
-// vercel.json e estes arquivos descrevem o mesmo site; quem compara os dois usa
-// os parsers daqui, para que a regra de leitura seja uma só.
+// wrangler.jsonc) para os gates e testes, para que a regra de leitura seja uma só.
 // CommonJS de propósito: os testes (node --test, CJS) e o gate .mjs importam o
 // mesmo arquivo em qualquer Node da CI.
 'use strict';
@@ -65,13 +63,6 @@ function parseJsonc(text) {
   return JSON.parse(out);
 }
 
-// Cabeçalhos que o vercel.json aplica em toda rota ("source": "/(.*)" sem has).
-function vercelGlobalHeaders(vercel) {
-  return vercel.headers
-    .filter((rule) => rule.source === '/(.*)' && !rule.has)
-    .flatMap((rule) => rule.headers);
-}
-
 // Cabeçalhos que o _headers aplica em toda rota (padrão "/*").
 function cloudflareGlobalHeaders(rules) {
   return rules.filter((rule) => rule.pattern === '/*').flatMap((rule) => rule.headers);
@@ -81,6 +72,5 @@ module.exports = {
   parseHeadersFile,
   parseRedirectsFile,
   parseJsonc,
-  vercelGlobalHeaders,
   cloudflareGlobalHeaders,
 };

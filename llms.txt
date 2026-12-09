@@ -41,7 +41,7 @@ As validações de engenharia são baseadas nos manuais do Pix/BR Code do BCB e 
 - Service Worker pra offline-first
 - CSP estrita (sem `unsafe-inline` em script-src)
 - jsQR 1.4.0 (decoder, Apache-2.0) e node-qrcode 1.5.4 (encoder, MIT) self-hosted
-- Hospedado em Vercel (estático)
+- Hospedado na Cloudflare (estático)
 
 ## Para perguntas dos usuários
 

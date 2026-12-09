@@ -1,5 +1,4 @@
-# Redirects do pix2qr na Cloudflare: os mesmos do "redirects" do vercel.json,
-# com o mesmo status 308. O www → apex não cabe aqui (a Cloudflare não aceita
+# Redirects do pix2qr na Cloudflare: todos com status 308. O www → apex não cabe aqui (a Cloudflare não aceita
 # redirect por domínio neste arquivo) e vira uma regra de redirect da zona no
 # corte do DNS. As URLs limpas (/privacidade → privacidade.html) não precisam de
 # regra: o html_handling padrão do Workers já as resolve.

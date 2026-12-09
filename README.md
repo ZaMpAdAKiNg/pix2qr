@@ -90,7 +90,7 @@ Service Worker (DevTools → Application → Unregister + Clear storage).
 - [`analytics-privacy.js`](analytics-privacy.js) — redação de dados first-party
   antes do Umami.
 - Libs vendadas (jsQR, node-qrcode) — ver [THIRD_PARTY.md](THIRD_PARTY.md).
-- Deploy estático na Vercel com CSP estrita e headers de hardening.
+- Deploy estático na Cloudflare com CSP estrita e headers de hardening.
 
 ## Contribuindo
 

@@ -37,11 +37,11 @@
   <meta name="apple-mobile-web-app-title" content="PIX QR Code" />
 
   <!-- CSP: restrict script/style origins. SHA pra JSON-LD inline (data, não código).
-       Fonte canônica é o header HTTP em vercel.json (mais robusto, suporta frame-ancestors);
+       Fonte canônica é o header HTTP em _headers (mais robusto, suporta frame-ancestors);
        este <meta> é fallback p/ quando não há header (ex.: abrir o arquivo via file://).
        NÃO remover hosts umami do connect-src num "cleanup": o Umami migra o endpoint de
        ingestão sem aviso (já passou por api-gateway.umami.dev → gateway.umami.is); manter
-       os três cobre o histórico e evita re-zerar o painel. Mudou aqui? Mude também no vercel.json. -->
+       os três cobre o histórico e evita re-zerar o painel. Mudou aqui? Mude também no _headers. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Q+xsUuLeMTJCkWe8CE2hLDKrR03AuSgn2330SI5An04='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev; object-src 'none'; base-uri 'self'; form-action 'none';" />
 
   <!-- Discovery / metadata: canonical, manifest, ícones, llms.txt -->

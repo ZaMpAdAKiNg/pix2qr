@@ -28,7 +28,7 @@ test('static server uses an ephemeral port, serves HEAD/GET, and closes idempote
   assert.equal(head.headers.get('content-length'), String(Buffer.byteLength('synthetic-only')));
   assert.equal(await head.text(), '');
 
-  // Clean URLs: o servidor espelha o default da Vercel, senão o E2E não
+  // Clean URLs: o servidor espelha o html_handling da Cloudflare, senão o E2E não
   // consegue exercer /privacidade — a URL que o site realmente publica.
   await writeFile(path.join(root, 'documento.html'), '<!doctype html><title>Clean URL fixture</title>');
   const cleanUrl = await fetch(`${staticServer.origin}/documento`);

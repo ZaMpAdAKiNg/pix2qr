@@ -10,16 +10,16 @@
 //           contra o código a cada CI, nunca mantida de memória.
 //   --post  DEPOIS do build, contra os arquivos minificados:
 //           (a) JSON-LD byte-idêntico — o sha256 dele está fixado na CSP
-//               (vercel.json, _headers da Cloudflare e meta do index.html);
+//               (_headers e meta do index.html);
 //               alterá-lo mata o site;
 //           (b) CACHE_NAME do deploy presente no sw.js E o pattern que o
 //               sed do build.sh consome ausente — pega tanto "não injetou"
 //               quanto "minificou ANTES do sed" (cache PWA nunca invalida);
 //           (c) todos os globals do pix-core.js sobrevivem no artefato
 //               (--minify-identifiers os destruiria; app.js quebra em runtime);
-//           (f) os cabeçalhos globais do _headers publicado (Cloudflare) são os
-//               mesmos do vercel.json, valor por valor, enquanto os dois
-//               existirem — a produção não muda de política ao trocar de casa.
+//           (f) o _headers publicado traz os seis cabeçalhos globais de
+//               segurança, com HSTS de dois anos e preload (o domínio está na
+//               lista de preload dos navegadores).
 import { readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -62,22 +62,18 @@ const html = readFileSync(dist('index.html'), 'utf8');
 const ldBlocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
   .map((m) => m[1]);
 if (ldBlocks.length === 0) fail('nenhum bloco JSON-LD no index.html pós-build — o minify o destruiu');
-const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
-const vercelHeaders = hosting.vercelGlobalHeaders(vercel);
 const cloudflareHeaders = hosting.cloudflareGlobalHeaders(hosting.parseHeadersFile(readFileSync(dist('_headers'), 'utf8')));
 const cspOf = (headers, origin) => {
   const found = headers.filter((h) => h.key.toLowerCase() === 'content-security-policy');
   if (found.length !== 1) fail(`${origin} precisa de exatamente uma Content-Security-Policy global (achei ${found.length})`);
   return found[0].value;
 };
-const vercelCsp = cspOf(vercelHeaders, 'vercel.json');
 const cloudflareCsp = cspOf(cloudflareHeaders, 'dist/_headers');
 const metaCsp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1];
 if (!metaCsp) fail('meta CSP sumiu do index.html pós-build');
 for (const block of ldBlocks) {
   const hash = `sha256-${createHash('sha256').update(block).digest('base64')}`;
-  if (!vercelCsp.includes(hash)) fail(`hash do JSON-LD pós-build (${hash}) ≠ hash fixado na CSP do vercel.json — site inteiro morto por CSP no deploy`);
-  if (!cloudflareCsp.includes(hash)) fail(`hash do JSON-LD pós-build (${hash}) ≠ hash fixado na CSP do _headers — site inteiro morto por CSP no deploy da Cloudflare`);
+  if (!cloudflareCsp.includes(hash)) fail(`hash do JSON-LD pós-build (${hash}) ≠ hash fixado na CSP do _headers — site inteiro morto por CSP no deploy`);
   if (!metaCsp.includes(hash)) fail(`hash do JSON-LD pós-build (${hash}) não está na meta CSP do index.html`);
 }
 ok(`JSON-LD byte-idêntico (${ldBlocks.length} bloco(s), hash CSP preservado)`);
@@ -85,7 +81,7 @@ ok(`JSON-LD byte-idêntico (${ldBlocks.length} bloco(s), hash CSP preservado)`);
 // ---- (b) CACHE_NAME injetado, e injetado ANTES do minify ----
 // A versão é recomputada com a MESMA regra do build.sh; divergência entre os
 // dois tornaria o gate mentiroso — mudou lá, mude aqui.
-const ciCommitSha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.WORKERS_CI_COMMIT_SHA;
+const ciCommitSha = process.env.WORKERS_CI_COMMIT_SHA;
 const version = ciCommitSha
   ? ciCommitSha.slice(0, 7)
   : execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -155,19 +151,26 @@ const shellMissing = shellPaths
 if (shellMissing.length) fail(`APP_SHELL precacheia caminhos que não existem no artefato: ${shellMissing.join(', ')} — install do SW falharia e o offline morreria para todos`);
 ok(`APP_SHELL cruzado com o artefato (${shellPaths.length} caminhos, todos presentes no dist)`);
 
-// ---- (f) paridade dos cabeçalhos globais: Vercel × Cloudflare ----
-// Mesmos nomes, mesmos valores byte a byte e nenhum a mais de um lado. Um
-// cabeçalho esquecido num dos dois só apareceria em produção depois do corte.
-const asMap = (headers) => new Map(headers.map((h) => [h.key.toLowerCase(), h.value]));
-const vercelMap = asMap(vercelHeaders);
-const cloudflareMap = asMap(cloudflareHeaders);
-for (const [key, value] of vercelMap) {
-  if (!cloudflareMap.has(key)) fail(`_headers não tem o cabeçalho global "${key}" que o vercel.json manda`);
-  if (cloudflareMap.get(key) !== value) fail(`cabeçalho "${key}" diverge: vercel.json "${value}" × _headers "${cloudflareMap.get(key)}"`);
+// ---- (f) cabeçalhos globais de segurança no _headers publicado ----
+// Um cabeçalho esquecido ou alterado só apareceria em produção, depois do deploy.
+const expectedGlobal = [
+  'content-security-policy',
+  'strict-transport-security',
+  'x-frame-options',
+  'x-content-type-options',
+  'referrer-policy',
+  'permissions-policy',
+];
+const globalMap = new Map(cloudflareHeaders.map((h) => [h.key.toLowerCase(), h.value]));
+for (const key of expectedGlobal) {
+  if (!globalMap.has(key)) fail(`_headers não tem o cabeçalho global "${key}"`);
 }
-for (const key of cloudflareMap.keys()) {
-  if (!vercelMap.has(key)) fail(`_headers manda o cabeçalho global "${key}" que o vercel.json não tem`);
+for (const key of globalMap.keys()) {
+  if (!expectedGlobal.includes(key)) fail(`_headers manda o cabeçalho global inesperado "${key}"`);
 }
-ok(`cabeçalhos globais idênticos no vercel.json e no _headers (${vercelMap.size})`);
+if (globalMap.get('strict-transport-security') !== 'max-age=63072000; includeSubDomains; preload') {
+  fail('HSTS do _headers mudou: o domínio está na lista de preload, então encurtar o max-age ou tirar o preload é pedido de remoção');
+}
+ok(`cabeçalhos globais de segurança presentes no _headers (${globalMap.size})`);
 
 console.log('[check-artifact] todos os gates passaram');

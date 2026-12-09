@@ -1,9 +1,8 @@
-// Vercel e Cloudflare descrevem o mesmo site até o corte do DNS: o vercel.json
-// continua servindo a produção e _headers, _redirects e wrangler.jsonc preparam
-// o Worker que vai substituí-la. Estes testes provam, na fonte, que os dois
-// lados não divergem — uma divergência só apareceria no dia da troca, já com
-// o tráfego de verdade em cima. O gate scripts/check-artifact.mjs --post repete
-// a paridade dos cabeçalhos contra o dist/ publicado.
+// _headers, _redirects e wrangler.jsonc descrevem a hospedagem do pix2qr na
+// Cloudflare. Estes testes provam, na fonte, que a política de cabeçalhos, os
+// redirects e a configuração do Worker não mudam por acidente. O gate
+// scripts/check-artifact.mjs --post repete a checagem dos cabeçalhos contra o
+// dist/ publicado.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -11,21 +10,27 @@ const {
   parseHeadersFile,
   parseRedirectsFile,
   parseJsonc,
-  vercelGlobalHeaders,
   cloudflareGlobalHeaders,
 } = require('../scripts/hosting-config.js');
 
 const read = (name) => readFileSync(require.resolve(`../${name}`), 'utf8');
-const vercel = JSON.parse(read('vercel.json'));
 const headerRules = parseHeadersFile(read('_headers'));
 const redirects = parseRedirectsFile(read('_redirects'));
 const wrangler = parseJsonc(read('wrangler.jsonc'));
 
-test('cabeçalhos globais do _headers são os do vercel.json, valor por valor', () => {
-  const fromVercel = vercelGlobalHeaders(vercel);
-  const fromCloudflare = cloudflareGlobalHeaders(headerRules);
-  assert.ok(fromVercel.length >= 6, 'vercel.json perdeu cabeçalhos globais');
-  assert.deepEqual(fromCloudflare, fromVercel);
+test('_headers manda os seis cabeçalhos globais de segurança, valor por valor', () => {
+  const global = cloudflareGlobalHeaders(headerRules);
+  assert.deepEqual(global, [
+    {
+      key: 'Content-Security-Policy',
+      value: "default-src 'self'; script-src 'self' 'sha256-Q+xsUuLeMTJCkWe8CE2hLDKrR03AuSgn2330SI5An04='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';",
+    },
+    { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+    { key: 'X-Frame-Options', value: 'DENY' },
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'Referrer-Policy', value: 'no-referrer' },
+    { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  ]);
   // Uma única regra global: a Cloudflare junta com vírgula o mesmo cabeçalho
   // vindo de duas regras, o que corromperia CSP e HSTS.
   assert.equal(headerRules.filter((rule) => rule.pattern === '/*').length, 1);
@@ -42,33 +47,27 @@ test('HSTS de dois anos com preload e CSP igual à do <meta> do index', () => {
   assert.deepEqual(hashes(global.get('Content-Security-Policy')), hashes(meta));
 });
 
-test('_redirects repete os redirects por caminho do vercel.json, com o mesmo status', () => {
-  const byPath = vercel.redirects.filter((rule) => !rule.has);
-  assert.deepEqual(
-    redirects.map(({ source, destination, status }) => ({ source, destination, status })),
-    byPath.map((rule) => ({
-      source: rule.source,
-      destination: rule.destination,
-      status: rule.permanent ? 308 : 307,
-    })),
-  );
+test('_redirects manda os três .md para as páginas publicadas, com status 308', () => {
+  assert.deepEqual(redirects, [
+    { source: '/PRIVACY.md', destination: '/privacidade', status: 308 },
+    { source: '/THIRD_PARTY.md', destination: '/licencas', status: 308 },
+    { source: '/SECURITY.md', destination: 'https://github.com/ZaMpAdAKiNg/pix2qr/blob/main/SECURITY.md', status: 308 },
+  ]);
   // O www → apex é regra por host: não cabe no _redirects e fica na zona.
-  const byHost = vercel.redirects.filter((rule) => rule.has);
-  assert.deepEqual(byHost.map((rule) => rule.has), [[{ type: 'host', value: 'www.pix2qr.xyz' }]]);
   assert.ok(redirects.every((rule) => rule.source.startsWith('/')), 'redirect por domínio não funciona no _redirects');
 });
 
-test('wrangler.jsonc: só assets, produção em workers.dev e stage sem endereço público', () => {
+test('wrangler.jsonc: só assets, sem endereço workers.dev e stage sem endereço público', () => {
   assert.equal(wrangler.name, 'pix2qr');
   assert.equal(wrangler.main, undefined);
   assert.match(wrangler.compatibility_date, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(wrangler.workers_dev, true);
+  assert.equal(wrangler.workers_dev, false);
   assert.equal(wrangler.preview_urls, false);
   // O stage só abre com login (Cloudflare Access em stage.pix2qr.xyz): um
   // *.workers.dev ou uma URL de versão seriam uma porta lateral sem login.
   assert.equal(wrangler.env.stage.workers_dev, false);
   assert.equal(wrangler.env.stage.preview_urls, false);
-  // Nada de domínio próprio antes do corte do DNS.
+  // O domínio próprio é ligado no painel da Cloudflare, não neste arquivo.
   for (const config of [wrangler, wrangler.env.stage]) {
     assert.equal(config.routes, undefined);
     assert.equal(config.route, undefined);
@@ -99,11 +98,10 @@ test('_headers e _redirects entram no dist pela allowlist e pelo gate', () => {
   assert.doesNotMatch(build, /wrangler\.jsonc/);
 });
 
-test('build e gate aceitam o SHA do commit da Vercel e da Cloudflare', () => {
+test('build e gate leem o SHA do commit do Workers Builds', () => {
   const build = read('scripts/build.sh');
   const gate = read('scripts/check-artifact.mjs');
   for (const source of [build, gate]) {
-    assert.match(source, /VERCEL_GIT_COMMIT_SHA/);
     assert.match(source, /WORKERS_CI_COMMIT_SHA/);
   }
 });

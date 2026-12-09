@@ -46,7 +46,7 @@ test('instala o app shell inteiro antes de ativar a nova versão', () => {
 // O precache é atômico: um único item não-200 aborta a instalação e derruba o
 // offline de TODO usuário. Por isso ele só pode conter caminhos que resolvem
 // independentemente de configuração de roteamento da plataforma. As URLs limpas
-// das páginas de documento dependem de um rewrite declarado em vercel.json —
+// das páginas de documento dependem do html_handling do wrangler.jsonc —
 // se um dia voltarem para cá, um erro de roteamento vira brick de offline.
 test('o precache atômico não contém nenhum caminho que dependa de rewrite', () => {
   const start = swSource.indexOf('const APP_SHELL = [');

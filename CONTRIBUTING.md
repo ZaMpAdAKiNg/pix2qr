@@ -38,11 +38,10 @@ Os quatro E2E usam um Chrome local e exercitam o mesmo artefato minificado.
 
 Produção (`pix2qr.xyz`) e stage (`stage.pix2qr.xyz`) são servidos pela
 Cloudflare, em Workers com assets estáticos: `wrangler.jsonc`, `_headers` e
-`_redirects`. O stage pede login do Cloudflare Access. O `vercel.json` continua
-no repositório enquanto o projeto antigo existe como rollback; até ele sair,
-cabeçalhos e redirects mudam nos dois arquivos juntos, e
-`test/hosting-config.test.js` e o gate `--post` falham se divergirem. Nenhum id
-de conta entra no repositório.
+`_redirects`. O stage pede login do Cloudflare Access. Cabeçalhos e redirects
+mudam só em `_headers` e `_redirects`; `test/hosting-config.test.js` e o gate
+`--post` falham se os cabeçalhos globais mudarem sem querer. Nenhum id de conta
+entra no repositório.
 
 ### Publicação só pelo Git
 

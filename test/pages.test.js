@@ -14,23 +14,8 @@ const PAGES = [
   { file: 'qr-code-pix-para-imprimir.html', title: 'Placa PIX e QR Code para imprimir — grátis e local', canonical: 'https://pix2qr.xyz/qr-code-pix-para-imprimir' },
 ];
 
-// A URL publicada (canonical, sitemap, rodapé) é a forma sem extensão. Ela só
-// existe porque vercel.json declara um rewrite: cleanUrls tem default `false` na
-// Vercel e este projeto não o declara — sem o rewrite, /privacidade dá 404 em
-// produção e nenhum gate local percebe, porque a falha mora na plataforma.
-test('vercel.json declara um rewrite para toda URL limpa publicada', () => {
-  const { rewrites } = JSON.parse(read('vercel.json'));
-  assert.ok(Array.isArray(rewrites), 'vercel.json não declara rewrites');
-  for (const page of PAGES) {
-    const cleanUrl = new URL(page.canonical).pathname;
-    assert.notEqual(cleanUrl, `/${page.file}`, page.file);
-    const rewrite = rewrites.find((entry) => entry.source === cleanUrl);
-    assert.ok(rewrite, `sem rewrite para ${cleanUrl} — 404 em produção`);
-    assert.equal(rewrite.destination, `/${page.file}`, cleanUrl);
-  }
-});
-
-// Na Cloudflare a mesma URL limpa não precisa de regra: o html_handling
+// A URL publicada (canonical, sitemap, rodapé) é a forma sem extensão. Ela não
+// precisa de regra de rewrite: o html_handling
 // "auto-trailing-slash" do Workers serve privacidade.html em /privacidade. O
 // que quebraria em silêncio é trocar esse modo, ligar um Worker script (que
 // passaria a responder antes dos assets) ou mandar a página para fora do dist.

@@ -3,7 +3,7 @@
 // a fonte legível do checkout permanece intocada.
 //
 // Restrições que NÃO podem ser violadas:
-//   - JSON-LD do index.html fica byte-idêntico: o vercel.json fixa o hash
+//   - JSON-LD do index.html fica byte-idêntico: o _headers fixa o hash
 //     sha256 dele na CSP (script-src). Minificar = hash quebrado no header.
 //   - pix-core.js NÃO passa por --minify-identifiers: os nomes top-level
 //     (generatePayload, parseChave, …) são globals consumidos pelo app.js

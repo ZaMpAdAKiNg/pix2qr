@@ -1,6 +1,6 @@
 const CACHE_NAME = "pix2qr-pwa-dev"; // substituído por scripts/build.sh no deploy
-// Páginas de documento: URLs limpas resolvidas por rewrite declarado em
-// vercel.json (/privacidade → privacidade.html). A placa imprimível
+// Páginas de documento: URLs limpas resolvidas por html_handling do
+// wrangler.jsonc (/privacidade → privacidade.html). A placa imprimível
 // (/qr-code-pix-para-imprimir) segue a mesma política: é uma página própria,
 // servida por rewrite e fora do shell. Elas NÃO entram no APP_SHELL:
 // o precache é atômico e um único item não-200 abortaria a instalação inteira,
@@ -172,7 +172,7 @@ self.addEventListener("fetch", (event) => {
   // Navegar para uma página de documento não é responsabilidade do SW: elas não
   // estão no precache, então interceptar só produziria o app shell do gerador no
   // lugar delas (ou o 503 de shell indisponível). Sem respondWith, o browser
-  // busca na rede e o rewrite da Vercel resolve a URL limpa. Os subrecursos
+  // busca na rede e o html_handling da Cloudflare resolve a URL limpa. Os subrecursos
   // delas (scripts, fontes) continuam vindo do shell versionado abaixo.
   if (request.mode === "navigate" && DOCUMENT_PAGE_PATHS.has(documentPagePathname(reqUrl.pathname))) return;
 

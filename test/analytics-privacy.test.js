@@ -42,15 +42,12 @@ test('[hidden] override — .btn não fica visível quando [hidden] (F301 regres
 
 test('runtime usa somente Umami e mantém os filtros de privacidade', () => {
   const html = readFileSync(indexHtmlPath, 'utf8');
-  const vercel = readFileSync(require.resolve('../vercel.json'), 'utf8');
   const cloudflare = readFileSync(require.resolve('../_headers'), 'utf8');
   assert.match(html, /data-exclude-search="true"/);
   assert.match(html, /data-exclude-hash="true"/);
   assert.match(html, /data-do-not-track="true"/);
   assert.match(html, /data-before-send="pix2qrBeforeSend"/);
-  assert.doesNotMatch(html, /_vercel\/insights|vitals\.vercel-insights\.com/i);
-  assert.doesNotMatch(vercel, /vitals\.vercel-insights\.com/i);
-  assert.doesNotMatch(cloudflare, /vitals\.vercel-insights\.com|cloudflareinsights\.com/i);
+  assert.doesNotMatch(cloudflare, /cloudflareinsights\.com/i);
   assert.match(html, /"codeRepository": "https:\/\/github\.com\/ZaMpAdAKiNg\/pix2qr"/);
   assert.match(html, />Código-fonte no GitHub<\/a>/);
   // O rodapé aponta para as páginas HTML, nunca de volta para o markdown cru.
@@ -74,15 +71,7 @@ test('stage não conta no Umami nem é indexado; produção segue intacta', () =
     assert.match(html, /data-domains="pix2qr\.xyz,localhost,127\.0\.0\.1"/, page);
     assert.doesNotMatch(html, /data-domains="[^"]*stage\./, page);
   }
-  const vercel = JSON.parse(readFileSync(require.resolve('../vercel.json'), 'utf8'));
-  const robots = vercel.headers.filter((rule) =>
-    rule.headers.some((h) => h.key.toLowerCase() === 'x-robots-tag'));
-  assert.equal(robots.length, 1);
-  assert.deepEqual(robots[0].has, [{ type: 'host', value: 'stage.pix2qr.xyz' }]);
-  assert.deepEqual(robots[0].headers, [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]);
-
-  // Na Cloudflare: o mesmo noindex no stage e no endereço *.workers.dev do
-  // Worker; a regra global (/*) não leva X-Robots-Tag, senão a produção sumiria
+  // O noindex vale no stage e no endereço *.workers.dev do Worker; a regra global (/*) não leva X-Robots-Tag, senão a produção sumiria
   // do Google no dia do corte.
   const { parseHeadersFile } = require('../scripts/hosting-config.js');
   const rules = parseHeadersFile(readFileSync(require.resolve('../_headers'), 'utf8'));

@@ -16,9 +16,8 @@
     // Rota inexistente responde 404, nunca a home (evita soft 404 no Google).
     "not_found_handling": "none"
   },
-  // Produção fica no ar em *.workers.dev, com X-Robots-Tag noindex pelo
-  // _headers, até o domínio próprio entrar no corte do DNS.
-  "workers_dev": true,
+  // Sem endereço *.workers.dev: a produção só responde no domínio próprio.
+  "workers_dev": false,
   // Sem URL pública por versão: um preview de branch ainda não revisada não
   // fica aberto na internet.
   "preview_urls": false,

@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /_vercel/
 
 # Permite explicitamente bots de IA pra discovery em ferramentas como
 # ChatGPT, Claude, Perplexity, Gemini etc.

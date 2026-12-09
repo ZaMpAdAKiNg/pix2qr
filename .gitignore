@@ -1,6 +1,5 @@
 .DS_Store
 .remember/
-.vercel/
 .wrangler/
 .claude/
 node_modules/

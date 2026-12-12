@@ -9,6 +9,8 @@ entradas são agrupadas por data.
 
 ## [Não lançado]
 
+- [PIX-33] Os links da Salaria.tech nas quatro páginas passam a medir a origem: a faixa do topo aponta para `https://salaria.tech/pt?ref=PIX2QR&utm_source=pix2qr&utm_medium=site`, e o rodapé ganha, ao lado de «Mantido por ZaMpA», a frase «que também criou a Salaria.tech: troca de USDT por PIX», com o mesmo destino. A ferramenta de QR Code não muda, e nenhum dado PIX vai no link.
+
 - [PIX-26] O repositório deixa de ter qualquer resquício da hospedagem antiga. O `vercel.json` sai; `_headers` passa a ser a única fonte dos cabeçalhos HTTP, e o teste de hospedagem e o gate `--post` conferem os seis cabeçalhos globais direto nele, com HSTS de dois anos e preload. O build e o gate leem só `WORKERS_CI_COMMIT_SHA`. O `robots.txt` perde a linha `Disallow` da pasta antiga, e README, SECURITY, llms.txt, CONTRIBUTING e os comentários de CSP apontam para a Cloudflare. O `wrangler.jsonc` passa a `workers_dev: false`: a produção responde só no domínio próprio. Nada muda para quem usa o site.
 
 - [PIX-32] Publicação só pelo Git, com aviso quando falha. O novo workflow `deploy-check` roda a cada push em `main` e espera até 15 min até `https://pix2qr.xyz/sw.js` trazer `pix2qr-pwa-<sha7>` do commit. Se o site não mostrar o commit, o workflow falha e o GitHub avisa por e-mail. Ele só lê uma URL pública, com `permissions: contents: read` e sem segredo. O `wrangler` 4.167.0 entra em `devDependencies` com versão exata e lockfile, e o `npx wrangler deploy` do Workers Builds usa essa versão em vez de baixar a última. O CONTRIBUTING descreve a publicação pelo Git, o stage protegido (só fast-forward de `main`) e o caminho de emergência com `wrangler deploy` e `wrangler rollback`.

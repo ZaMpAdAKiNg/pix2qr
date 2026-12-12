@@ -99,15 +99,22 @@ test('as páginas entram no deploy pela allowlist e pelo gate do artefato', () =
   assert.doesNotMatch(gate, /'LICENSE'/);
 });
 
-test('banner Salaria preserva destino e isolamento nas quatro páginas', () => {
+test('links Salaria (faixa do topo e rodapé) levam ref e UTM do pix2qr nas quatro páginas', () => {
+  const destino = 'https://salaria.tech/pt?ref=PIX2QR&amp;utm_source=pix2qr&amp;utm_medium=site';
   for (const file of ['index.html', ...PAGES.map(page => page.file)]) {
     const html = read(file);
-    const links = [...html.matchAll(/<a\b[^>]*href="https:\/\/salaria\.tech\?ref=PIX2QR"[^>]*>[\s\S]*?<\/a>/g)];
-    assert.equal(links.length, 1, file);
-    assert.match(links[0][0], /target="_blank"/);
-    assert.match(links[0][0], /rel="noopener"/);
-    assert.match(links[0][0], /Salaria\.tech/);
-    assert.doesNotMatch(links[0][0], /\son\w+=|data-umami/);
+    assert.doesNotMatch(html, /href="https:\/\/salaria\.tech\?ref=/, `${file}: link antigo sem UTM`);
+    const links = [...html.matchAll(/<a\b[^>]*href="(https:\/\/salaria\.tech[^"]*)"[^>]*>[\s\S]*?<\/a>/g)];
+    assert.equal(links.length, 2, file);
+    for (const [link, href] of links) {
+      assert.equal(href, destino, file);
+      assert.match(link, /target="_blank"/);
+      assert.match(link, /rel="noopener"/);
+      assert.match(link, /Salaria\.tech/);
+      assert.doesNotMatch(link, /\son\w+=|data-umami/);
+    }
+    assert.match(links[0][0], /class="salaria-banner"/, `${file}: faixa do topo`);
+    assert.match(html, /Mantido por <a [^>]*>ZaMpA<\/a>, que também criou a <a [^>]*>Salaria\.tech<\/a>: troca de USDT por PIX/, `${file}: rodapé`);
   }
 });
 

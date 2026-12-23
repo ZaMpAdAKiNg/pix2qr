@@ -563,6 +563,15 @@ try {
     );
   }
 
+  // O notEqual do fim só vale se este for mesmo o h1 da home: confere antes.
+  const HOME_HEADING = 'Cole sua chave PIX e gere o QR Code';
+  await page.goto(`${syntheticServer.origin}/`, { waitUntil: 'load' });
+  assert.equal(
+    (await page.textContent('h1'))?.trim(),
+    HOME_HEADING,
+    'PWA E2E FAIL: o h1 da home mudou — atualize HOME_HEADING',
+  );
+
   // PIX-11: a placa imprimível é a terceira página de documento. Ela tem o seu
   // próprio #gerar-btn, então a prova de que NÃO é o gerador da home é o h1 e
   // o #print-btn, que só existem na placa. Online, com o SW controlando, a
@@ -597,7 +606,7 @@ try {
   await context.setOffline(false);
   assert.notEqual(
     offlineHeading,
-    'Gerador de QR Code PIX',
+    HOME_HEADING,
     'PWA E2E FAIL: offline, /qr-code-pix-para-imprimir serviu a home do gerador',
   );
 

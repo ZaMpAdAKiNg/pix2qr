@@ -9,6 +9,8 @@ entradas são agrupadas por data.
 
 ## [Não lançado]
 
+- [PIX-34] O título da home passa a «Cole sua chave PIX e gere o QR Code», com o apoio «Sem cadastro. Chave, valor e nome ficam no seu navegador: o pix2qr não os envia.», e a faixa do topo das quatro páginas declara o vínculo: «Divulgação: Salaria.tech, de quem fez o pix2qr, troca USDT por PIX», também no `aria-label`. O link da faixa (`ref` e UTM) e a ferramenta de QR Code não mudam.
+
 - [PIX-33] Os links da Salaria.tech nas quatro páginas passam a medir a origem: a faixa do topo aponta para `https://salaria.tech/pt?ref=PIX2QR&utm_source=pix2qr&utm_medium=site`, e o rodapé ganha, ao lado de «Mantido por ZaMpA», a frase «que também criou a Salaria.tech: troca de USDT por PIX», com o mesmo destino. A ferramenta de QR Code não muda, e nenhum dado PIX vai no link.
 
 - [PIX-26] O repositório deixa de ter qualquer resquício da hospedagem antiga. O `vercel.json` sai; `_headers` passa a ser a única fonte dos cabeçalhos HTTP, e o teste de hospedagem e o gate `--post` conferem os seis cabeçalhos globais direto nele, com HSTS de dois anos e preload. O build e o gate leem só `WORKERS_CI_COMMIT_SHA`. O `robots.txt` perde a linha `Disallow` da pasta antiga, e README, SECURITY, llms.txt, CONTRIBUTING e os comentários de CSP apontam para a Cloudflare. O `wrangler.jsonc` passa a `workers_dev: false`: a produção responde só no domínio próprio. Nada muda para quem usa o site.
